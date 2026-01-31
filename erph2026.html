@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Semakan Rekod Hantar e-RPH 2026 | SMK SELIRIK</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Tetapan Warna & Font Custom */
+        :root {
+            --maroon-dark: #2d0505;   /* Background Utama */
+            --maroon-light: #800000;  /* Header/Button */
+            --gold-accent: #ffd700;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--maroon-dark);
+            background-image: linear-gradient(135deg, #2d0505 0%, #1a0000 100%);
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Glassmorphism Card Effect */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Status Badges */
+        .badge {
+            padding: 4px 10px;
+            border-radius: 50px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .badge-success { background-color: #d1fae5; color: #065f46; border: 1px solid #34d399; }
+        .badge-fail { background-color: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+        .badge-neutral { background-color: #f3f4f6; color: #374151; border: 1px solid #d1d5db; }
+
+        /* Loader Animation */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #800000;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: none;
+            margin: 20px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Fade In Animation */
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; opacity: 0; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <header class="bg-[#580000] text-white shadow-2xl relative z-10 border-b-4 border-red-900 pt-6 pb-8 rounded-b-[2rem]">
+        <div class="container mx-auto px-4 text-center">
+            <div class="flex justify-center mb-4">
+                <div class="bg-white p-2 rounded-full h-28 w-28 flex items-center justify-center shadow-lg border-4 border-[#2d0505]">
+                    <img id="school-logo" src="" alt="Logo" class="h-full w-full object-contain hidden">
+                    <i id="default-logo" class="fas fa-school text-5xl text-[#800000]"></i>
+                </div>
+            </div>
+            
+            <h1 class="text-3xl md:text-4xl font-bold uppercase tracking-widest text-white drop-shadow-md">SMK SELIRIK, KAPIT</h1>
+            <p class="text-gray-200 mt-2 text-sm md:text-lg font-light tracking-wide opacity-90">Portal Semakan Rekod Penghantaran e-RPH</p>
+            <div class="mt-4 inline-block bg-white text-[#800000] font-bold px-8 py-1 rounded-full text-sm shadow-xl">
+                TAHUN 2026
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow container mx-auto px-4 -mt-8 relative z-20 pb-12">
+        
+        <div class="glass-card p-8 max-w-2xl mx-auto mb-10 transform transition-all hover:scale-[1.01]">
+            <h2 class="text-center text-gray-800 font-bold mb-6 text-lg uppercase tracking-wide border-b pb-2 border-gray-200">
+                <i class="fas fa-search mr-2 text-[#800000]"></i>Carian Guru
+            </h2>
+            
+            <div class="flex flex-col md:flex-row gap-3">
+                <input type="text" id="ic-input" placeholder="Masukkan No. Kad Pengenalan" 
+                    class="flex-grow p-4 rounded-lg border-2 border-gray-200 focus:border-[#800000] focus:ring-[#800000] focus:outline-none text-center md:text-left text-lg shadow-inner bg-gray-50 font-mono tracking-wider">
+                
+                <button onclick="performCheck()" 
+                    class="bg-[#800000] hover:bg-red-900 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-300 flex items-center justify-center gap-2 active:transform active:scale-95">
+                    SEMAK <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+
+            <div id="loader" class="loader"></div>
+            <p id="error-msg" class="text-red-600 bg-red-100 border border-red-200 text-center mt-4 hidden font-semibold p-3 rounded-lg text-sm"></p>
+        </div>
+
+        <div id="result-container" class="hidden max-w-7xl mx-auto">
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8 fade-in" style="animation-delay: 0.1s;">
+                
+                <div class="glass-card p-6 flex flex-col justify-center items-center text-center border-t-8 border-[#800000]">
+                    <div class="w-20 h-20 bg-gray-200 rounded-full mb-4 flex items-center justify-center overflow-hidden border-2 border-[#800000] shadow-sm">
+                        <i class="fas fa-user-tie text-4xl text-gray-500"></i>
+                    </div>
+                    <h2 id="disp-name" class="text-xl font-bold text-gray-900 leading-tight px-2">Nama Guru</h2>
+                    <p id="disp-jawatan" class="text-[#800000] font-bold text-sm uppercase mt-2 tracking-wide">Jawatan</p>
+                    <div class="mt-3 bg-gray-100 px-4 py-1.5 rounded-full text-xs font-mono text-gray-600 border border-gray-200 shadow-inner">
+                        <i class="fas fa-id-card mr-1"></i> <span id="disp-ic">IC</span>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 lg:col-span-2 flex flex-col justify-center">
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div class="text-center p-4 bg-red-50 rounded-xl border border-red-100 shadow-sm">
+                            <div id="stat-tidak" class="text-3xl font-bold text-red-600">0</div>
+                            <div class="text-[10px] md:text-xs font-bold text-gray-500 uppercase mt-1">Tidak Hantar</div>
+                        </div>
+                        <div class="text-center p-4 bg-green-50 rounded-xl border border-green-100 shadow-sm">
+                            <div id="stat-hantar" class="text-3xl font-bold text-green-600">0</div>
+                            <div class="text-[10px] md:text-xs font-bold text-gray-500 uppercase mt-1">Bil. Hantar</div>
+                        </div>
+                        <div class="text-center p-4 bg-gray-50 rounded-xl border border-gray-200 shadow-sm">
+                            <div id="stat-minggu" class="text-3xl font-bold text-gray-700">0</div>
+                            <div class="text-[10px] md:text-xs font-bold text-gray-500 uppercase mt-1">Jum. Minggu</div>
+                        </div>
+                        <div class="text-center p-4 bg-blue-50 rounded-xl border border-blue-100 shadow-sm">
+                            <div id="stat-peratus" class="text-3xl font-bold text-blue-600">0%</div>
+                            <div class="text-[10px] md:text-xs font-bold text-gray-500 uppercase mt-1">Peratus</div>
+                        </div>
+                    </div>
+                    
+                    <div id="catatan-box" class="mt-5 bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-lg hidden">
+                        <div class="flex items-start">
+                            <i class="fas fa-info-circle text-yellow-500 mt-1 mr-3"></i>
+                            <div>
+                                <p class="text-xs font-bold text-yellow-700 uppercase">Catatan Pentadbir:</p>
+                                <p id="stat-catatan" class="text-sm text-gray-800 italic mt-1 font-medium"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-6 md:p-8 fade-in" style="animation-delay: 0.3s;">
+                <div class="flex items-center justify-between mb-6 border-b border-gray-200 pb-4">
+                    <h3 class="text-xl font-bold text-gray-800 flex items-center">
+                        <i class="fas fa-calendar-alt mr-3 text-[#800000]"></i>Rekod Mingguan
+                    </h3>
+                    <span class="text-xs text-gray-400 font-mono">Minggu 1 - 43</span>
+                </div>
+
+                <div id="weeks-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                    </div>
+            </div>
+
+        </div>
+    </main>
+
+    <footer class="bg-black/40 text-gray-400 py-6 text-center text-xs backdrop-blur-sm mt-auto border-t border-white/10">
+        <p>&copy; Hakcipta NDJE@Selirik, Kapit 2026</p>
+    </footer>
+
+    <script>
+        const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSAfGkb0V0XOKhlyjNgHNeSTVoRO6tw8gorjTKVzJ9lqLwm_pL38utfOBJOu7yXBMszjk6m78XP_6f2/pub?gid=1853580490&single=true&output=csv";
+
+        // Konfigurasi Minggu (Tepat seperti permintaan)
+        // Format: w=Minggu, date=Tarikh, h=Kolum Hantar, s=Kolum Status
+        const weeksConfig = [
+            { w: 1, date: "30.01.2026", h: "F", s: "G" },
+            { w: 2, date: "30.01.2026", h: "J", s: "K" },
+            { w: 3, date: "30.01.2026", h: "N", s: "O" },
+            { w: 4, date: "06.02.2026", h: "R", s: "S" },
+            { w: 5, date: "13.02.2026", h: "V", s: "W" },
+            { w: 6, date: "20.02.2026", h: "Z", s: "AA" },
+            { w: 7, date: "27.02.2026", h: "AD", s: "AE" }, 
+            { w: 8, date: "06.03.2026", h: "AH", s: "AI" },
+            { w: 9, date: "13.03.2026", h: "AL", s: "AM" },
+            { w: 10, date: "20.03.2026", h: "AP", s: "AQ" },
+            { w: 11, date: "03.04.2026", h: "AT", s: "AU" },
+            { w: 12, date: "10.04.2026", h: "AX", s: "AY" },
+            { w: 13, date: "17.04.2026", h: "BC", s: "BD" },
+            { w: 14, date: "24.04.2026", h: "BF", s: "BG" },
+            { w: 15, date: "01.05.2026", h: "BJ", s: "BK" }, 
+            { w: 16, date: "08.05.2026", h: "BN", s: "BO" },
+            { w: 17, date: "15.05.2026", h: "BR", s: "BS" },
+            { w: 18, date: "22.05.2026", h: "BV", s: "BW" },
+            { w: 19, date: "12.06.2026", h: "BZ", s: "CA" },
+            { w: 20, date: "19.06.2026", h: "CD", s: "CE" },
+            { w: 21, date: "26.06.2026", h: "CH", s: "CI" },
+            { w: 22, date: "03.07.2026", h: "CL", s: "CM" },
+            { w: 23, date: "10.07.2026", h: "CP", s: "CQ" },
+            { w: 24, date: "17.07.2026", h: "CT", s: "CU" },
+            { w: 25, date: "24.07.2026", h: "CX", s: "CY" },
+            { w: 26, date: "31.07.2026", h: "DB", s: "DC" },
+            { w: 27, date: "07.08.2026", h: "DF", s: "DG" },
+            { w: 28, date: "14.08.2026", h: "DJ", s: "DK" },
+            { w: 29, date: "21.08.2026", h: "DN", s: "DO" },
+            { w: 30, date: "28.08.2026", h: "DR", s: "DS" },
+            { w: 31, date: "11.09.2026", h: "DV", s: "DW" },
+            { w: 32, date: "18.09.2026", h: "DZ", s: "EA" },
+            { w: 33, date: "25.09.2026", h: "ED", s: "EE" },
+            { w: 34, date: "02.10.2026", h: "EH", s: "EI" },
+            { w: 35, date: "09.10.2026", h: "EL", s: "EM" },
+            { w: 36, date: "16.10.2026", h: "EP", s: "EQ" },
+            { w: 37, date: "23.10.2026", h: "ET", s: "EU" },
+            { w: 38, date: "30.10.2026", h: "EX", s: "EY" },
+            { w: 39, date: "06.11.2026", h: "FB", s: "FC" },
+            { w: 40, date: "13.11.2026", h: "FF", s: "FG" },
+            { w: 41, date: "20.11.2026", h: "FJ", s: "FK" },
+            { w: 42, date: "27.11.2026", h: "FN", s: "FO" },
+            { w: 43, date: "04.12.2026", h: "FQ", s: "FS" }
+        ];
+
+        // Helper: Convert Column Letter (e.g., "AA") to Zero-based Index (e.g., 26)
+        function getColIndex(letter) {
+            let column = 0;
+            for (let i = 0; i < letter.length; i++) {
+                column += (letter.charCodeAt(i) - 64) * Math.pow(26, letter.length - i - 1);
+            }
+            return column - 1; 
+        }
+
+        function performCheck() {
+            const rawIc = document.getElementById("ic-input").value;
+            const ic = rawIc.replace(/[^0-9]/g, ""); // Remove non-numeric
+            const loader = document.getElementById("loader");
+            const errorMsg = document.getElementById("error-msg");
+            const resultContainer = document.getElementById("result-container");
+
+            // Reset UI
+            errorMsg.classList.add("hidden");
+            resultContainer.classList.add("hidden");
+            
+            if (ic.length < 6) {
+                errorMsg.textContent = "Sila masukkan No. Kad Pengenalan yang sah.";
+                errorMsg.classList.remove("hidden");
+                return;
+            }
+
+            loader.style.display = "block";
+
+            // Fetch Data
+            Papa.parse(SHEET_URL, {
+                download: true,
+                complete: function(results) {
+                    loader.style.display = "none";
+                    processData(results.data, ic);
+                },
+                error: function(err) {
+                    loader.style.display = "none";
+                    errorMsg.textContent = "Gagal menyambung ke pangkalan data. Sila semak sambungan internet anda.";
+                    errorMsg.classList.remove("hidden");
+                }
+            });
+        }
+
+        function processData(data, searchIc) {
+            const errorMsg = document.getElementById("error-msg");
+
+            // 1. GET LOGO (Row 0, Col A = Index 0)
+            if (data.length > 0 && data[0][0] && data[0][0].startsWith("http")) {
+                const logoImg = document.getElementById("school-logo");
+                const defaultLogo = document.getElementById("default-logo");
+                logoImg.src = data[0][0];
+                logoImg.classList.remove("hidden");
+                defaultLogo.classList.add("hidden");
+            }
+
+            // 2. DEFINE COLUMN INDEXES
+            const colIc = getColIndex("B");
+            const colName = getColIndex("C");
+            const colJawatan = getColIndex("D"); // Anggaran Jawatan di D (Biasanya selepas Nama)
+            
+            // 3. FIND TEACHER
+            const teacherRow = data.find(row => {
+                if (!row[colIc]) return false;
+                const rowIcClean = row[colIc].toString().replace(/[^0-9]/g, "");
+                return rowIcClean === searchIc;
+            });
+
+            if (!teacherRow) {
+                errorMsg.textContent = "No. Kad Pengenalan tidak ditemui dalam rekod e-RPH 2026.";
+                errorMsg.classList.remove("hidden");
+                return;
+            }
+
+            // 4. DISPLAY PROFILE
+            document.getElementById("disp-name").textContent = teacherRow[colName] || "NAMA TIDAK DIJUMPAI";
+            document.getElementById("disp-ic").textContent = teacherRow[colIc];
+            // If Jawatan is empty, default to "GURU"
+            document.getElementById("disp-jawatan").textContent = teacherRow[colJawatan] || "GURU";
+
+            // 5. DISPLAY STATS (Col GG, GH, GI, GJ, GK)
+            document.getElementById("stat-tidak").textContent = teacherRow[getColIndex("GG")] || "0";
+            document.getElementById("stat-hantar").textContent = teacherRow[getColIndex("GH")] || "0";
+            document.getElementById("stat-minggu").textContent = teacherRow[getColIndex("GI")] || "0";
+            document.getElementById("stat-peratus").textContent = teacherRow[getColIndex("GJ")] || "0%";
+            
+            // Catatan (GK)
+            const catatan = teacherRow[getColIndex("GK")];
+            const catBox = document.getElementById("catatan-box");
+            if (catatan && catatan.trim() !== "") {
+                document.getElementById("stat-catatan").textContent = catatan;
+                catBox.classList.remove("hidden");
+            } else {
+                catBox.classList.add("hidden");
+            }
+
+            // 6. GENERATE WEEKS GRID
+            const grid = document.getElementById("weeks-grid");
+            grid.innerHTML = ""; // Clear previous
+
+            weeksConfig.forEach(week => {
+                const statusVal = teacherRow[getColIndex(week.s)] || "";
+                const hantarVal = teacherRow[getColIndex(week.h)] || "-";
+
+                // Logic Warna Status
+                let statusClass = "badge-neutral";
+                let icon = "fa-minus";
+                const sLower = statusVal.toLowerCase();
+
+                if (sLower.includes("hantar") && !sLower.includes("tidak")) {
+                    statusClass = "badge-success";
+                    icon = "fa-check";
+                } else if (sLower.includes("tidak") || sLower.includes("gagal")) {
+                    statusClass = "badge-fail";
+                    icon = "fa-times";
+                }
+
+                const card = `
+                    <div class="bg-gray-50 rounded-xl p-4 border border-gray-100 hover:shadow-md transition duration-200 flex flex-col justify-between h-full">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <div>
+                                    <h4 class="font-bold text-gray-800 text-sm">Minggu ${week.w}</h4>
+                                    <span class="text-[10px] text-gray-500 font-mono block bg-white px-2 py-0.5 rounded border border-gray-100 w-fit mt-1">${week.date}</span>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <span class="${statusClass} badge">
+                                    <i class="fas ${icon}"></i> ${statusVal || "TIADA"}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2 border-t border-gray-200 border-dashed">
+                            <p class="text-[10px] text-gray-400 uppercase tracking-wider font-bold">Tarikh Hantar</p>
+                            <p class="text-sm font-semibold text-gray-700 truncate">${hantarVal}</p>
+                        </div>
+                    </div>
+                `;
+                grid.insertAdjacentHTML("beforeend", card);
+            });
+
+            // Show Result
+            document.getElementById("result-container").classList.remove("hidden");
+        }
+
+        // Allow 'Enter' key
+        document.getElementById("ic-input").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") performCheck();
+        });
+
+    </script>
+</body>
+</html>
